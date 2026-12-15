@@ -1,0 +1,152 @@
+---
+import { gmailCompose, mailto, person } from "../data/site";
+---
+
+<section id="contact" class="contact" aria-labelledby="contact-title">
+  <div class="eyebrow">Contact</div>
+  <h2 id="contact-title">Hiring a Summer 2027 AI or SWE intern<span>?</span></h2>
+  <p>Email is the fastest way to reach me.</p>
+  {person.workAuth && <p class="auth">{person.workAuth}</p>}
+  <div class="actions">
+    <div class="email">
+      <a
+        class="btn btn-primary"
+        href={gmailCompose}
+        target="_blank"
+        rel="noopener"
+        data-email-link
+        data-gmail={gmailCompose}
+        data-mailto={mailto}
+      >
+        {person.email}
+      </a>
+      <button type="button" class="btn copy" data-copy-email={person.email} aria-label="Copy email address">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16">
+          <rect x="5" y="5" width="9" height="9" rx="2"></rect>
+          <path d="M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5"></path>
+        </svg>
+        <span data-copy-label>Copy</span>
+      </button>
+    </div>
+    <a class="btn" href={person.github} target="_blank" rel="noopener">GitHub ↗</a>
+    <a class="btn" href={person.linkedin} target="_blank" rel="noopener">LinkedIn ↗</a>
+    <a class="btn" href={person.resume} target="_blank" rel="noopener">Resume ↗</a>
+  </div>
+  <span class="visually-hidden" aria-live="polite" data-copy-status></span>
+  <footer>
+    <span>{person.name} · {person.location}</span>
+    <span data-cmdk-hint>
+      Press <kbd data-cmdk-key>⌘K</kbd> to jump anywhere
+    </span>
+  </footer>
+</section>
+
+<style>
+  .contact {
+    margin-top: 120px;
+    padding: 64px 0 40px;
+    border-top: 1px solid var(--line);
+    scroll-margin-top: 24px;
+  }
+  h2 {
+    margin: 14px 0 0;
+    font-size: clamp(34px, 5.4vw, 64px);
+    line-height: 1.05;
+    letter-spacing: -0.035em;
+    font-weight: 600;
+    max-width: 900px;
+    text-wrap: balance;
+  }
+  h2 span {
+    color: var(--accent);
+  }
+  p {
+    margin: 18px 0 0;
+    font-size: 19px;
+    color: var(--text-2);
+  }
+  p.auth {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 32px;
+  }
+  .email {
+    display: flex;
+    gap: 4px;
+  }
+  .email .btn-primary {
+    border-radius: 8px 0 0 8px;
+  }
+  .copy {
+    border-radius: 0 8px 8px 0;
+    background: var(--accent-wash);
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    color: var(--accent);
+    padding: 0 16px;
+  }
+  .copy:hover {
+    color: var(--accent-hover);
+    border-color: var(--accent);
+  }
+  .copy svg {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.4;
+  }
+  footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 88px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    color: var(--text-2);
+  }
+</style>
+
+<script>
+  // Gmail's web compose link is reliable on desktop browsers. On phones it often
+  // lands in the inbox instead, so touch devices get a mailto link that opens their mail app.
+  const link = document.querySelector<HTMLAnchorElement>("[data-email-link]");
+  if (link && window.matchMedia("(pointer: coarse)").matches) {
+    link.href = link.dataset.mailto!;
+    link.removeAttribute("target");
+  }
+
+  const copyBtn = document.querySelector<HTMLButtonElement>("[data-copy-email]");
+  const status = document.querySelector<HTMLElement>("[data-copy-status]");
+  copyBtn?.addEventListener("click", async () => {
+    const label = copyBtn.querySelector<HTMLElement>("[data-copy-label]")!;
+    const email = copyBtn.dataset.copyEmail!;
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(email);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+    label.textContent = ok ? "Copied" : "Copy failed";
+    if (status) status.textContent = ok ? `Copied ${email}` : "Couldn't copy. The address is on the button.";
+    window.setTimeout(() => (label.textContent = "Copy"), 2000);
+  });
+</script>

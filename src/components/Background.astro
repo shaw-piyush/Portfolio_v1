@@ -1,0 +1,145 @@
+---
+import { person } from "../data/site";
+---
+
+<section id="background" class="bg" aria-labelledby="bg-title">
+  <div class="eyebrow">Background</div>
+  <h2 class="h2" id="bg-title">Experience and education</h2>
+
+  <div class="cols">
+    <div class="col">
+      <div class="col-head">
+        <h3>Accenture</h3>
+        <span class="small">Mumbai · Nov 2024 – Jul 2026</span>
+      </div>
+      <div>
+        <div class="role">Custom Software Engineering Analyst</div>
+        <div class="small">Sep 2025 – Jul 2026</div>
+        <p>
+          Full-stack features for Intelli-SmartFlow and IWorKAT, workflow platforms used by 20+ clients. Wrote a SQL
+          Server scheduler that moves items between stages, and fixed a mapping bug that silently dropped clients.
+        </p>
+      </div>
+      <div>
+        <div class="role">Associate Software Engineer</div>
+        <div class="small">Nov 2024 – Jul 2025 · HelloBPCL</div>
+        <p>Customer-facing React, TypeScript and Next.js screens for Bharat Petroleum, with REST API integration and form validation.</p>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>Education</h3>
+      <div>
+        <div class="role">MS, Engineering Science (AI)</div>
+        <div class="small">University at Buffalo · 2026 – 2028</div>
+        <p>Machine Learning, Artificial Intelligence, Algorithm Analysis and Design, Numerical Mathematics.</p>
+      </div>
+      <div>
+        <div class="role">B.E., Electronics and Telecommunication</div>
+        <div class="small">University of Mumbai · 2019 – 2023 · 8.44 CGPA</div>
+        <p>Fr. C. Rodrigues Institute of Technology.</p>
+      </div>
+      <div>
+        <div class="role">Microsoft Certified: Azure AI Fundamentals</div>
+        <div class="small">AI-900</div>
+      </div>
+    </div>
+
+    <div class="col">
+      <h3>Toolbox</h3>
+      <dl>
+        <div><dt>AI / ML</dt><dd>LangChain, LangGraph, RAG, ChromaDB, Gemini API, scikit-learn</dd></div>
+        <div><dt>Backend</dt><dd>Python, FastAPI, Pydantic, C# / .NET, REST APIs</dd></div>
+        <div><dt>Data and infra</dt><dd>SQL Server, PostgreSQL, DuckDB, TimescaleDB, SQLite, Docker</dd></div>
+        <div><dt>Frontend</dt><dd>React, TypeScript, Next.js, MUI</dd></div>
+      </dl>
+    </div>
+  </div>
+
+  {
+    person.outsideWork && (
+      <div class="outside">
+        <div class="outside-label">Outside work</div>
+        <p>{person.outsideWork}</p>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .bg {
+    padding-top: 120px;
+    scroll-margin-top: 24px;
+  }
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr));
+    gap: 24px;
+    margin-top: 36px;
+  }
+  .col {
+    border-top: 1px solid var(--line-strong);
+    padding-top: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+  .col-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  h3 {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 600;
+  }
+  .role {
+    font-weight: 600;
+  }
+  .small {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  p {
+    margin: 8px 0 0;
+    color: var(--text-2);
+    font-size: 15px;
+  }
+  dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  dt {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  dd {
+    margin: 4px 0 0;
+    color: #d4d9e3;
+    font-size: 15px;
+  }
+  .outside {
+    margin-top: 32px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+  }
+  .outside-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+</style>

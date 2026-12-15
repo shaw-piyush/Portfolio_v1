@@ -1,0 +1,311 @@
+---
+import { person } from "../data/site";
+
+type Item = { label: string; group: string; hint?: string; href?: string; external?: boolean; action?: string };
+
+const items: Item[] = [
+  { group: "Go to", label: "Work", href: "#work" },
+  { group: "Go to", label: "SAVEL", href: "#savel", hint: "project" },
+  { group: "Go to", label: "Ask-the-City", href: "#ask-the-city", hint: "project" },
+  { group: "Go to", label: "Masters Assistant", href: "#masters-assistant", hint: "project" },
+  { group: "Go to", label: "More on GitHub", href: "#more" },
+  { group: "Go to", label: "Background", href: "#background" },
+  { group: "Go to", label: "Contact", href: "#contact" },
+  { group: "Do", label: "Replay the SAVEL run", action: "trace:savel" },
+  { group: "Do", label: "Replay an Ask-the-City run", action: "trace:ask-the-city" },
+  { group: "Do", label: "Show only my parts", action: "only-mine", hint: "toggle" },
+  { group: "Do", label: "Write me an email", action: "email" },
+  { group: "Do", label: "Copy my email address", action: "copy-email", hint: person.email },
+  { group: "Open", label: "Resume (PDF)", href: person.resume, external: true },
+  { group: "Open", label: "GitHub", href: person.github, external: true },
+  { group: "Open", label: "LinkedIn", href: person.linkedin, external: true },
+  { group: "Open", label: "SAVEL live demo", href: "https://savelubhacking.us", external: true },
+];
+---
+
+<dialog class="cmdk" data-cmdk aria-label="Command menu">
+  <div class="box">
+    <div class="search">
+      <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16"><circle cx="7" cy="7" r="5"></circle><path d="M11 11 L14 14"></path></svg>
+      <input
+        type="text"
+        placeholder="Jump to a project, open the resume, copy my email…"
+        aria-label="Search commands"
+        role="combobox"
+        aria-expanded="true"
+        aria-controls="cmdk-list"
+        aria-autocomplete="list"
+        autocomplete="off"
+        spellcheck="false"
+        data-cmdk-input
+      />
+      <kbd>Esc</kbd>
+    </div>
+    <ul id="cmdk-list" role="listbox" aria-label="Commands" data-cmdk-list>
+      {
+        items.map((it, i) => (
+          <li
+            role="option"
+            id={`cmdk-${i}`}
+            aria-selected="false"
+            data-label={it.label.toLowerCase()}
+            data-group={it.group}
+            data-href={it.href}
+            data-external={it.external ? "true" : undefined}
+            data-action={it.action}
+          >
+            <span class="g">{it.group}</span>
+            <span class="l">{it.label}</span>
+            {it.hint && <span class="h">{it.hint}</span>}
+          </li>
+        ))
+      }
+    </ul>
+    <p class="empty" data-cmdk-empty hidden>No matches.</p>
+    <div class="keys" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span></div>
+  </div>
+</dialog>
+
+<style>
+  .cmdk {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    width: min(620px, calc(100vw - 32px));
+    max-height: min(560px, calc(100vh - 80px));
+    margin: 12vh auto auto;
+    color: var(--text);
+  }
+  .cmdk::backdrop {
+    background: rgba(2, 4, 22, 0.7);
+    backdrop-filter: blur(2px);
+  }
+  .box {
+    background: #0f162b;
+    border: 1px solid var(--line-strong);
+    border-radius: 14px;
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    display: flex;
+    flex-direction: column;
+    max-height: min(560px, calc(100vh - 80px));
+  }
+  .search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .search svg {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.5;
+    flex: 0 0 auto;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 56px;
+    background: transparent;
+    border: 0;
+    outline: none;
+    color: var(--text);
+    font: inherit;
+    font-size: 16px;
+  }
+  input::placeholder {
+    color: var(--muted);
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 8px;
+    overflow-y: auto;
+  }
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  li[aria-selected="true"] {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  li[hidden] {
+    display: none;
+  }
+  .g {
+    flex: 0 0 52px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .l {
+    flex: 1;
+    min-width: 0;
+  }
+  .h {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 45%;
+  }
+  .empty {
+    margin: 0;
+    padding: 20px;
+    color: var(--muted);
+  }
+  .keys {
+    display: flex;
+    gap: 16px;
+    padding: 10px 16px;
+    border-top: 1px solid var(--line);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  kbd {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 1px 6px;
+    margin-right: 4px;
+    border: 1px solid var(--line-strong);
+    border-radius: 5px;
+    color: var(--text-2);
+  }
+  @media (max-width: 600px) {
+    .keys {
+      display: none;
+    }
+    .h {
+      display: none;
+    }
+  }
+</style>
+
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>("[data-cmdk]")!;
+  const input = dialog.querySelector<HTMLInputElement>("[data-cmdk-input]")!;
+  const items = [...dialog.querySelectorAll<HTMLLIElement>("[role=option]")];
+  const empty = dialog.querySelector<HTMLElement>("[data-cmdk-empty]")!;
+  let opener: HTMLElement | null = null;
+  let active = 0;
+
+  const touch = window.matchMedia("(pointer: coarse)").matches;
+  const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+  if (touch) {
+    document.querySelectorAll("[data-cmdk-open] [data-cmdk-key]").forEach((k) => (k.textContent = "Jump to"));
+    document.querySelectorAll<HTMLElement>("[data-cmdk-hint]").forEach((h) => (h.hidden = true));
+  } else if (!isMac) {
+    document.querySelectorAll("[data-cmdk-key]").forEach((k) => (k.textContent = "Ctrl K"));
+  }
+
+  const visible = () => items.filter((li) => !li.hidden);
+
+  function select(i: number) {
+    const vis = visible();
+    if (!vis.length) {
+      input.removeAttribute("aria-activedescendant");
+      return;
+    }
+    active = (i + vis.length) % vis.length;
+    vis.forEach((li, j) => li.setAttribute("aria-selected", String(j === active)));
+    input.setAttribute("aria-activedescendant", vis[active].id);
+    vis[active].scrollIntoView({ block: "nearest" });
+  }
+
+  function filter() {
+    const words = input.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    items.forEach((li) => {
+      const hay = `${li.dataset.label} ${li.dataset.group?.toLowerCase()}`;
+      li.hidden = !words.every((w) => hay.includes(w));
+    });
+    empty.hidden = visible().length > 0;
+    select(0);
+  }
+
+  function open() {
+    if (dialog.open) return;
+    opener = document.activeElement as HTMLElement | null;
+    input.value = "";
+    filter();
+    dialog.showModal();
+    input.focus();
+  }
+
+  function close() {
+    if (dialog.open) dialog.close();
+  }
+
+  dialog.addEventListener("close", () => opener?.focus({ preventScroll: true }));
+
+  function run(li: HTMLLIElement) {
+    const { href, external, action } = li.dataset;
+    close();
+    if (href && external) {
+      window.open(href, "_blank", "noopener");
+      return;
+    }
+    if (href) {
+      const target = document.querySelector<HTMLElement>(href);
+      target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      history.replaceState(null, "", href);
+      return;
+    }
+    if (action?.startsWith("trace:")) {
+      const card = document.getElementById(action.slice(6));
+      card?.scrollIntoView({ behavior: "smooth", block: "start" });
+      card?.querySelector<HTMLButtonElement>("[data-trace-btn]")?.click();
+    } else if (action === "only-mine") {
+      document.querySelector<HTMLButtonElement>("[data-only-mine-switch]")?.click();
+      document.getElementById("work")?.scrollIntoView({ behavior: "smooth" });
+    } else if (action === "email") {
+      document.querySelector<HTMLAnchorElement>("[data-email-link]")?.click();
+    } else if (action === "copy-email") {
+      document.querySelector<HTMLButtonElement>("[data-copy-email]")?.click();
+    }
+  }
+
+  input.addEventListener("input", filter);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      select(active + 1);
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      select(active - 1);
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const li = visible()[active];
+      if (li) run(li);
+    }
+  });
+  items.forEach((li) => {
+    li.addEventListener("click", () => run(li));
+    li.addEventListener("pointermove", () => select(visible().indexOf(li)));
+  });
+  dialog.addEventListener("click", (e) => {
+    if (e.target === dialog) close();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    const t = e.target as HTMLElement;
+    const typing = t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName);
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      e.preventDefault();
+      dialog.open ? close() : open();
+    } else if (e.key === "/" && !typing && !dialog.open) {
+      e.preventDefault();
+      open();
+    }
+  });
+  document.querySelectorAll<HTMLElement>("[data-cmdk-open]").forEach((b) => b.addEventListener("click", open));
+</script>

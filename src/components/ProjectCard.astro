@@ -1,0 +1,700 @@
+---
+import StepNode from "./StepNode.astro";
+import { allSteps, isBranch, type Project } from "../data/types";
+
+interface Props {
+  project: Project;
+}
+const { project: p } = Astro.props;
+const steps = allSteps(p);
+const ownerText = { me: "Built by me", team: "Built by a teammate", ext: "Outside service or input" };
+
+// Chevron i sits before item i; it lights when any step it points to lights.
+const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
+  (isBranch(item) ? item.branch.map((s) => s.id) : [item.id]).join(" ");
+---
+
+<article class="card" id={p.slug} data-card data-trace-lines={JSON.stringify(p.trace.lines)} aria-labelledby={`t-${p.slug}`}>
+  <div class="head">
+    <div class="title">
+      <div class="title-row">
+        <span class="idx">{p.index}</span>
+        <h3 id={`t-${p.slug}`}>{p.name}</h3>
+      </div>
+      <p class="tagline">{p.tagline}</p>
+      {
+        p.results && p.results.length > 0 && (
+          <ul class="results" role="list" aria-label={`${p.name} results`}>
+            {p.results.slice(0, 2).map((r) => (
+              <li class="result">
+                <span class="r-value">{r.value}</span>
+                <span class="r-label">{r.label}</span>
+              </li>
+            ))}
+          </ul>
+        )
+      }
+    </div>
+    <div class="meta">
+      <span class="meta-text">{p.meta}</span>
+      <div class="meta-row">
+        {
+          p.status === "live" ? (
+            <span class="status live">
+              <span class="sdot" aria-hidden="true" />
+              Live
+            </span>
+          ) : (
+            <span class="status">
+              <span class="sdot ring" aria-hidden="true" />
+              In progress
+            </span>
+          )
+        }
+        {
+          p.links.map((l) => (
+            <a class="btn btn-sm" href={l.href} target="_blank" rel="noopener">
+              {l.label} ↗
+            </a>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+
+  <div class="diagram" role="group" aria-label={`How ${p.name} works`}>
+    <div class="diagram-top">
+      <span class="hint">Click any step for details</span>
+      <button type="button" class="trace-btn" data-trace-btn aria-controls={`log-${p.slug}`}>
+        <svg aria-hidden="true" width="10" height="12" viewBox="0 0 10 12"><path d="M0 0 L10 6 L0 12 Z" fill="currentColor"></path></svg>
+        <span data-trace-label>{p.trace.button}</span>
+      </button>
+    </div>
+
+    {
+      p.lanes.map((lane) => (
+        <Fragment>
+          {lane.label && <div class="lane-label">{lane.label}</div>}
+          <div class:list={["flow", { "has-branch": lane.items.some(isBranch) }]}>
+            {lane.items.map((item, i) => (
+              <Fragment>
+                {i > 0 && (
+                  <svg class="chev" data-chev-to={targets(item)} aria-hidden="true" width="20" height="12" viewBox="0 0 20 12">
+                    <path d="M1 6 H17 M13 2 L17 6 L13 10" />
+                  </svg>
+                )}
+                {isBranch(item) ? (
+                  <div class="branch">
+                    {item.branch.map((s) => (
+                      <StepNode step={s} slug={p.slug} />
+                    ))}
+                  </div>
+                ) : (
+                  <StepNode step={item} slug={p.slug} />
+                )}
+              </Fragment>
+            ))}
+          </div>
+        </Fragment>
+      ))
+    }
+
+    {p.band && <StepNode step={p.band} slug={p.slug} band />}
+
+    {
+      p.notes && (
+        <div class="notes">
+          {p.notes.map((n) => (
+            <span>
+              <span class="note-label">{n.label}</span> {n.text}
+            </span>
+          ))}
+        </div>
+      )
+    }
+
+    <div class="details">
+      {
+        steps.map((s) => (
+          <section class="detail" id={`d-${p.slug}-${s.id}`} data-detail={s.id} hidden aria-label={`${s.name} details`}>
+            <div class="detail-head">
+              <div>
+                <span class:list={["detail-tag", `own-${s.owner}`]}>
+                  {s.tag} · {ownerText[s.owner]}
+                </span>
+                <h4>{s.name}</h4>
+              </div>
+              <button type="button" class="close" data-detail-close aria-label={`Close ${s.name} details`}>
+                <svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14">
+                  <path d="M2 2 L12 12 M12 2 L2 12" />
+                </svg>
+              </button>
+            </div>
+            {s.info.text.map((t) => (
+              <p>{t}</p>
+            ))}
+            {s.info.code && <pre><code>{s.info.code}</code></pre>}
+            {s.info.links && (
+              <div class="detail-links">
+                {s.info.links.map((l) => (
+                  <a href={l.href} target="_blank" rel="noopener">
+                    {l.label} ↗
+                  </a>
+                ))}
+              </div>
+            )}
+          </section>
+        ))
+      }
+    </div>
+
+    <div class="trace" data-trace hidden>
+      <div class="trace-source">{p.trace.source}</div>
+      <ol id={`log-${p.slug}`} class="trace-log" data-trace-log aria-live="polite"></ol>
+    </div>
+  </div>
+
+  <slot />
+
+  <div class="foot">
+    <p><b>My part:</b> {p.myPart}</p>
+    <div class="chips">{p.stack.map((s) => <span class="chip">{s}</span>)}</div>
+  </div>
+</article>
+
+<noscript><style is:inline>.detail[hidden]{display:block!important}[data-trace-btn],.diagram-top .hint{display:none!important}</style></noscript>
+
+<style>
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: clamp(20px, 3vw, 40px);
+    scroll-margin-top: 24px;
+  }
+  .head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 20px;
+  }
+  .title {
+    flex: 1 1 520px;
+    min-width: 0;
+  }
+  .title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+  }
+  .idx {
+    font-family: var(--mono);
+    font-size: 14px;
+    color: var(--accent);
+  }
+  h3 {
+    margin: 0;
+    font-size: 32px;
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .tagline {
+    margin: 10px 0 0;
+    font-size: 18px;
+    color: var(--text-2);
+    max-width: 620px;
+  }
+  /* One or two measured results under the tagline. Quiet on purpose: the diagram stays the main visual. */
+  .results {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 28px;
+    margin: 18px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .result {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+  .r-value {
+    font-family: var(--sans);
+    font-size: 28px;
+    font-weight: 600;
+    line-height: 1.1;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+  }
+  .r-label {
+    font-size: 14px;
+    color: var(--text-2);
+    max-width: 300px;
+  }
+  .meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .meta-text {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .meta-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    justify-content: flex-end;
+  }
+  .status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+  .status.live {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+    color: var(--accent);
+  }
+  .sdot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .sdot.ring {
+    background: none;
+    border: 1px solid var(--text-2);
+  }
+
+  .diagram {
+    margin-top: 28px;
+    padding: clamp(14px, 2.4vw, 28px);
+    border-radius: 12px;
+    border: 1px solid #192136;
+    background-color: var(--inset);
+    background-image: radial-gradient(#1e263c 1px, transparent 1px);
+    background-size: 16px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .diagram-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+  }
+  .hint {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .trace-btn {
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    color: var(--accent);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .trace-btn:hover {
+    background: color-mix(in srgb, var(--accent) 14%, transparent);
+  }
+  .trace-btn[disabled] {
+    opacity: 0.6;
+    cursor: progress;
+  }
+  .lane-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .flow {
+    display: flex;
+    align-items: stretch;
+    gap: 10px;
+  }
+  .flow.has-branch {
+    align-items: center;
+  }
+  .branch {
+    flex: 1.3 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .branch :global(.node) {
+    flex: 1 1 auto;
+  }
+  .chev {
+    flex: 0 0 20px;
+    align-self: center;
+    fill: none;
+    stroke: #596277;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke 0.3s ease;
+  }
+  .chev:global(.is-lit) {
+    stroke: var(--accent);
+  }
+  .card:global(.tracing) :global(.node:not(.is-lit)) {
+    opacity: 0.45;
+  }
+
+  .notes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    border: 1px solid #1e263c;
+    background: #0b1226;
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .note-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-right: 6px;
+  }
+
+  .detail {
+    border: 1px solid var(--line-2);
+    background: var(--surface);
+    border-radius: 10px;
+    padding: 18px 20px;
+    scroll-margin-top: 24px;
+  }
+  .detail-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .detail-tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9ba3b6;
+  }
+  .detail-tag.own-me {
+    color: var(--accent);
+  }
+  h4 {
+    margin: 4px 0 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .close {
+    width: 44px;
+    height: 44px;
+    margin: -10px -10px 0 0;
+    display: grid;
+    place-items: center;
+    background: none;
+    border: 0;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--text-3);
+    flex: 0 0 auto;
+  }
+  .close:hover {
+    color: var(--text);
+    background: #171e33;
+  }
+  .close path {
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+  }
+  .detail p {
+    margin: 10px 0 0;
+    color: var(--text-2);
+    font-size: 15px;
+    max-width: 760px;
+  }
+  .detail pre {
+    margin: 14px 0 0;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--inset);
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #d4d9e3;
+  }
+  .detail-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin-top: 12px;
+  }
+  .detail-links a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-family: var(--mono);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .trace {
+    border-top: 1px dashed var(--line-2);
+    padding-top: 14px;
+  }
+  .trace-source {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .trace-log {
+    list-style: none;
+    margin: 10px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 13px;
+  }
+  .trace-log :global(li) {
+    display: grid;
+    grid-template-columns: 28px minmax(120px, 180px) 1fr;
+    gap: 12px;
+    align-items: baseline;
+    animation: rise 0.35s ease both;
+  }
+  .trace-log :global(.n) {
+    color: var(--accent);
+  }
+  .trace-log :global(.s) {
+    color: var(--muted);
+  }
+  .trace-log :global(.t) {
+    color: #d4d9e3;
+    font-family: var(--sans);
+    font-size: 14px;
+  }
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  .foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    margin-top: 24px;
+  }
+  .foot p {
+    margin: 0;
+    flex: 1 1 520px;
+    min-width: 0;
+    max-width: 680px;
+    color: var(--text-2);
+  }
+  .foot b {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    flex: 0 1 380px;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 900px) {
+    .flow,
+    .flow.has-branch {
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .flow > :global(.node),
+    .flow > .branch {
+      flex: 0 0 auto;
+    }
+    .chev {
+      transform: rotate(90deg);
+    }
+    .meta {
+      align-items: flex-start;
+    }
+    .meta-row,
+    .chips {
+      justify-content: flex-start;
+    }
+    .trace-log :global(li) {
+      grid-template-columns: 28px 1fr;
+    }
+    .trace-log :global(.s) {
+      display: none;
+    }
+  }
+  @media (max-width: 560px) {
+    .results {
+      flex-direction: column;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .trace-log :global(li) {
+      animation: none;
+    }
+    .chev {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const reduceMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function closeDetails(card: HTMLElement) {
+    card.querySelectorAll<HTMLElement>("[data-detail]").forEach((d) => (d.hidden = true));
+    card.querySelectorAll<HTMLElement>("[data-step-btn]").forEach((b) => b.setAttribute("aria-expanded", "false"));
+  }
+
+  function toggleDetail(card: HTMLElement, btn: HTMLElement) {
+    const id = btn.dataset.step!;
+    const panel = card.querySelector<HTMLElement>(`[data-detail="${id}"]`);
+    const wasOpen = btn.getAttribute("aria-expanded") === "true";
+    closeDetails(card);
+    if (wasOpen || !panel) return;
+    panel.hidden = false;
+    btn.setAttribute("aria-expanded", "true");
+    const r = panel.getBoundingClientRect();
+    if (r.bottom > window.innerHeight || r.top < 0) {
+      panel.scrollIntoView({ block: "nearest", behavior: reduceMotion() ? "auto" : "smooth" });
+    }
+  }
+
+  const running = new WeakMap<HTMLElement, number>();
+
+  function runTrace(card: HTMLElement) {
+    const btn = card.querySelector<HTMLButtonElement>("[data-trace-btn]")!;
+    const label = btn.querySelector<HTMLElement>("[data-trace-label]")!;
+    const wrap = card.querySelector<HTMLElement>("[data-trace]")!;
+    const log = card.querySelector<HTMLOListElement>("[data-trace-log]")!;
+    const lines: { step: string; text: string }[] = JSON.parse(card.dataset.traceLines || "[]");
+
+    window.clearTimeout(running.get(card));
+    card.querySelectorAll(".is-lit, .is-current").forEach((el) => el.classList.remove("is-lit", "is-current"));
+    log.replaceChildren();
+    wrap.hidden = false;
+    btn.disabled = true;
+    card.classList.add("tracing");
+
+    const delay = reduceMotion() ? 0 : 900;
+    let i = 0;
+    const next = () => {
+      card.querySelectorAll(".is-current").forEach((el) => el.classList.remove("is-current"));
+      if (i >= lines.length) {
+        card.classList.remove("tracing");
+        btn.disabled = false;
+        label.textContent = "Replay";
+        btn.focus({ preventScroll: true });
+        running.set(
+          card,
+          window.setTimeout(() => {
+            card.querySelectorAll(".is-lit").forEach((el) => el.classList.remove("is-lit"));
+          }, 1500),
+        );
+        return;
+      }
+      const { step, text } = lines[i];
+      const node = card.querySelector<HTMLElement>(`[data-step="${step}"]`);
+      node?.classList.add("is-lit", "is-current");
+      card
+        .querySelectorAll<SVGElement>("[data-chev-to]")
+        .forEach((c) => c.dataset.chevTo!.split(" ").includes(step) && c.classList.add("is-lit"));
+
+      const li = document.createElement("li");
+      const n = document.createElement("span");
+      n.className = "n";
+      n.textContent = String(i + 1).padStart(2, "0");
+      const s = document.createElement("span");
+      s.className = "s";
+      s.textContent = node?.querySelector(".name")?.textContent ?? "";
+      const t = document.createElement("span");
+      t.className = "t";
+      t.textContent = text;
+      li.append(n, s, t);
+      log.append(li);
+
+      i += 1;
+      running.set(card, window.setTimeout(next, delay));
+    };
+    next();
+  }
+
+  document.querySelectorAll<HTMLElement>("[data-card]").forEach((card) => {
+    card.addEventListener("click", (e) => {
+      const target = e.target as HTMLElement;
+      const stepBtn = target.closest<HTMLElement>("[data-step-btn]");
+      if (stepBtn && card.contains(stepBtn)) return toggleDetail(card, stepBtn);
+      const close = target.closest<HTMLElement>("[data-detail-close]");
+      if (close) {
+        const id = close.closest<HTMLElement>("[data-detail]")!.dataset.detail;
+        closeDetails(card);
+        card.querySelector<HTMLElement>(`[data-step="${id}"]`)?.focus();
+        return;
+      }
+      if (target.closest("[data-trace-btn]")) runTrace(card);
+    });
+    card.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      const open = card.querySelector<HTMLElement>('[data-step-btn][aria-expanded="true"]');
+      if (open) {
+        closeDetails(card);
+        open.focus();
+      }
+    });
+  });
+</script>

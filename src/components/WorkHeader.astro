@@ -1,0 +1,138 @@
+<div class="work-head">
+  <div class="intro">
+    <div class="eyebrow">Work</div>
+    <h2 class="h2">Selected work</h2>
+    <p>Each project is drawn as the system it is. Blue marks the parts I built.</p>
+  </div>
+  <div class="legend-wrap">
+    <ul class="legend" aria-label="Diagram key">
+      <li><span class="sw me" aria-hidden="true"></span>Built by me</li>
+      <li><span class="sw ext" aria-hidden="true"></span>Outside service or input</li>
+      <li><span class="sw team" aria-hidden="true"></span>Built by teammates</li>
+    </ul>
+    <button type="button" class="switch" role="switch" aria-checked="false" data-only-mine-switch>
+      <span class="track" aria-hidden="true"><span class="thumb"></span></span>
+      Only my parts
+    </button>
+  </div>
+</div>
+
+<style>
+  .work-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+    padding-bottom: 32px;
+  }
+  .intro {
+    min-width: 0;
+  }
+  .intro p {
+    margin: 12px 0 0;
+    color: var(--text-3);
+    max-width: 560px;
+  }
+  .legend-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .legend {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    font-size: 14px;
+    color: var(--text-2);
+  }
+  .legend li {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sw {
+    width: 16px;
+    height: 16px;
+    border-radius: 4px;
+  }
+  .sw.me {
+    border: 1px solid var(--accent);
+    background: var(--accent-fill);
+  }
+  .sw.ext {
+    border: 1px solid var(--ext-border);
+    background: var(--ext-bg);
+  }
+  .sw.team {
+    border: 1px dashed var(--team-border);
+  }
+  .switch {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 14px 0 10px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .switch:hover {
+    border-color: #565e74;
+  }
+  .track {
+    width: 34px;
+    height: 20px;
+    border-radius: 999px;
+    background: #262e44;
+    position: relative;
+    transition: background 0.2s ease;
+  }
+  .thumb {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--text-2);
+    transition: transform 0.2s ease, background 0.2s ease;
+  }
+  .switch[aria-checked="true"] {
+    border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  }
+  .switch[aria-checked="true"] .track {
+    background: color-mix(in srgb, var(--accent) 30%, transparent);
+  }
+  .switch[aria-checked="true"] .thumb {
+    transform: translateX(14px);
+    background: var(--accent);
+  }
+  @media (max-width: 900px) {
+    .legend-wrap {
+      align-items: flex-start;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .track,
+    .thumb {
+      transition: none;
+    }
+  }
+</style>
+
+<script>
+  const sw = document.querySelector<HTMLButtonElement>("[data-only-mine-switch]");
+  sw?.addEventListener("click", () => {
+    const on = sw.getAttribute("aria-checked") !== "true";
+    sw.setAttribute("aria-checked", String(on));
+    document.documentElement.dataset.onlyMine = String(on);
+  });
+</script>

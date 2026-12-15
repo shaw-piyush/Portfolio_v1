@@ -1,0 +1,136 @@
+---
+import type { Step } from "../data/types";
+
+interface Props {
+  step: Step;
+  slug: string;
+  band?: boolean;
+}
+const { step, slug, band = false } = Astro.props;
+const ownerLabel = { me: "built by me", team: "built by a teammate", ext: "outside service or input" }[step.owner];
+---
+
+<button
+  type="button"
+  class:list={["node", `own-${step.owner}`, { band }]}
+  data-step={step.id}
+  data-step-btn
+  data-owner={step.owner}
+  aria-expanded="false"
+  aria-controls={`d-${slug}-${step.id}`}
+>
+  <span class="tag">{step.tag}</span>
+  <span class="name">{step.name}</span>
+  <span class="detail">{step.detail}</span>
+  <span class="visually-hidden">, {ownerLabel}. Show details.</span>
+</button>
+
+<style>
+  .node {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 14px 16px;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    font: inherit;
+    color: var(--text);
+  }
+  .own-me {
+    border: 1px solid var(--accent);
+    background: var(--accent-fill);
+  }
+  .own-ext {
+    border: 1px solid var(--ext-border);
+    background: var(--ext-bg);
+  }
+  .own-team {
+    border: 1px dashed var(--team-border);
+    background: transparent;
+  }
+  .tag {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #9ba3b6;
+  }
+  .own-me .tag {
+    color: var(--accent);
+  }
+  .name {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  .own-team .name {
+    color: var(--text-2);
+  }
+  .detail {
+    font-size: 13px;
+    line-height: 1.4;
+    color: var(--text-3);
+  }
+  .own-team .detail {
+    color: var(--muted);
+  }
+  .node:hover {
+    box-shadow: 0 0 0 1px currentColor inset;
+  }
+  .own-me:hover {
+    /* One step above the 12% resting fill, so hover still shows. */
+    background: color-mix(in srgb, var(--accent) 18%, transparent);
+    box-shadow: none;
+  }
+  .own-ext:hover,
+  .own-team:hover {
+    border-color: #6b7489;
+    box-shadow: none;
+  }
+  /* Trace: lit steps glow; the current one lifts. */
+  .node.is-lit {
+    box-shadow: 0 0 0 2px var(--accent), 0 0 28px color-mix(in srgb, var(--accent) 20%, transparent);
+  }
+  .own-ext.is-lit,
+  .own-team.is-lit {
+    box-shadow: 0 0 0 2px var(--text-2), 0 0 28px rgba(238, 240, 246, 0.08);
+  }
+  .node.is-current {
+    transform: translateY(-3px);
+  }
+  .node[aria-expanded="true"] {
+    box-shadow: 0 0 0 2px var(--text);
+  }
+  .node {
+    transition: transform 0.3s ease, box-shadow 0.3s ease, opacity 0.25s ease, filter 0.25s ease;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .node {
+      transition: none;
+    }
+    .node.is-current {
+      transform: none;
+    }
+  }
+
+  /* Infra band: one wide row. */
+  .band {
+    flex: none;
+    width: 100%;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    padding: 12px 16px;
+  }
+  .band .name {
+    display: none;
+  }
+  .band .detail {
+    font-size: 14px;
+    color: #d4d9e3;
+  }
+</style>

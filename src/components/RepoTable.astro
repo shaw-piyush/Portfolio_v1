@@ -1,0 +1,144 @@
+---
+import { repos } from "../data/repos";
+import { person } from "../data/site";
+import { fmtDay } from "../lib/remote";
+
+interface Props {
+  commits: Record<string, Date | null>;
+}
+const { commits } = Astro.props;
+---
+
+<section class="more" id="more" aria-labelledby="more-title">
+  <div class="more-head">
+    <h3 id="more-title">More on GitHub</h3>
+    <a href={person.github} target="_blank" rel="noopener">github.com/shaw-piyush ↗</a>
+  </div>
+  <div class="tbl-wrap">
+    <table class="repos">
+      <thead>
+        <tr>
+          <th scope="col" style="width: 24%">Project</th>
+          <th scope="col" style="width: 46%">What it is</th>
+          <th scope="col" style="width: 18%">Stack</th>
+          <th scope="col" style="width: 12%" class="right">Code</th>
+        </tr>
+      </thead>
+      <tbody>
+        {
+          repos.map((r) => {
+            const d = commits[r.repo];
+            const meta = d && r.status ? `${r.status} · last commit ${fmtDay(d)}` : r.meta;
+            return (
+              <tr>
+                <th scope="row">
+                  <div>{r.name}</div>
+                  <div class="meta">{meta}</div>
+                </th>
+                <td class="desc">{r.description}</td>
+                <td class="stack">{r.stack}</td>
+                <td class="right">
+                  <a href={`https://github.com/shaw-piyush/${r.repo}`} target="_blank" rel="noopener">
+                    GitHub ↗
+                  </a>
+                </td>
+              </tr>
+            );
+          })
+        }
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<style>
+  .more {
+    margin-top: 56px;
+    scroll-margin-top: 24px;
+  }
+  .more-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+  h3 {
+    margin: 0;
+    font-size: 24px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+  }
+  .more-head a,
+  td a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    text-decoration: none;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .tbl-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .repos {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: separate;
+    border-spacing: 0;
+    overflow: clip;
+    font-size: 15px;
+    text-align: left;
+  }
+  thead th {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--line-2);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  tbody th,
+  tbody td {
+    padding: 18px 20px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 400;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+  .desc {
+    color: var(--text-2);
+  }
+  .stack {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+  }
+  .right {
+    text-align: right;
+  }
+  tbody td.right {
+    padding-top: 8px;
+  }
+</style>

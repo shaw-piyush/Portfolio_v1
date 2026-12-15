@@ -1,0 +1,65 @@
+---
+import Base from "../layouts/Base.astro";
+import TopBar from "../components/TopBar.astro";
+import Hero from "../components/Hero.astro";
+import WorkHeader from "../components/WorkHeader.astro";
+import ProjectCard from "../components/ProjectCard.astro";
+import AskDemo from "../components/AskDemo.astro";
+import RepoTable from "../components/RepoTable.astro";
+import Background from "../components/Background.astro";
+import Contact from "../components/Contact.astro";
+import { savel } from "../data/projects/savel";
+import { masters } from "../data/projects/masters";
+import { askTheCity } from "../data/projects/ask-the-city";
+import { repos } from "../data/repos";
+import { askTheCityData, lastCommit } from "../lib/remote";
+
+// Everything below runs once, at build time.
+const built = new Date();
+const [{ snapshot, demos }, atcCommit, ...repoCommits] = await Promise.all([
+  askTheCityData(),
+  lastCommit("ask-the-city"),
+  ...repos.map((r) => lastCommit(r.repo)),
+]);
+const commits = Object.fromEntries(repos.map((r, i) => [r.repo, repoCommits[i]]));
+const atc = askTheCity(snapshot, demos);
+---
+
+<Base
+  title="Piyush Ranjan Shaw · AI and software engineer"
+  description="MS student in AI at the University at Buffalo. I build the backends, data pipelines and guardrails behind AI features. Open to Summer 2027 internships."
+>
+  <div class="page">
+    <div class="wrap">
+      <TopBar />
+      <main>
+        <Hero built={built} atcCommit={atcCommit} />
+        <section id="work" aria-labelledby="work-title" class="work">
+          <WorkHeader />
+          <div class="cards">
+            <ProjectCard project={savel} />
+            <ProjectCard project={atc}>
+              <AskDemo demos={demos} />
+            </ProjectCard>
+            <ProjectCard project={masters} />
+          </div>
+          <RepoTable commits={commits} />
+        </section>
+        <Background />
+        <Contact />
+      </main>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .work {
+    padding-top: 24px;
+    scroll-margin-top: 24px;
+  }
+  .cards {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+</style>

@@ -1,0 +1,88 @@
+---
+import NowPanel from "./NowPanel.astro";
+import { person } from "../data/site";
+
+interface Props {
+  built: Date;
+  atcCommit: Date | null;
+}
+const { built, atcCommit } = Astro.props;
+---
+
+<section class="hero" aria-labelledby="hero-title">
+  <div class="main">
+    <div class="pill"><span class="dot" aria-hidden="true"></span>Open to Summer 2027 internships · AI and SWE</div>
+    <h1 id="hero-title">I build everything <span>around the model.</span></h1>
+    <p>
+      <strong>Backends, data pipelines and guardrails for AI features.</strong> MS student in AI at the University at
+      Buffalo. Before UB, I was a full-stack engineer at Accenture, building workflow platforms used by 20+ enterprise
+      clients.
+    </p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="#work">See the work</a>
+      <a class="btn" href={person.resume} target="_blank" rel="noopener">Resume (PDF) ↗</a>
+    </div>
+  </div>
+  <NowPanel built={built} atcCommit={atcCommit} />
+</section>
+
+<style>
+  .hero {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 48px;
+    align-items: flex-end;
+    padding: 88px 0 96px;
+  }
+  .main {
+    flex: 1 1 620px;
+    min-width: 0;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border: 1px solid var(--line-2);
+    border-radius: 999px;
+    font-family: var(--mono);
+    font-size: 13px;
+    color: var(--text-2);
+  }
+  .pill .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex: 0 0 8px;
+  }
+  h1 {
+    margin: 28px 0 0;
+    font-size: clamp(40px, 6vw, 104px);
+    line-height: 1.02;
+    letter-spacing: -0.04em;
+    font-weight: 600;
+    max-width: 10.5em;
+    text-wrap: balance;
+  }
+  h1 span {
+    color: var(--accent);
+  }
+  p {
+    margin: 28px 0 0;
+    font-size: 19px;
+    line-height: 1.55;
+    color: var(--text-2);
+    max-width: 600px;
+  }
+  p strong {
+    color: var(--text);
+    font-weight: 500;
+  }
+  .ctas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 36px;
+  }
+</style>

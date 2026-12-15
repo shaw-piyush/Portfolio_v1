@@ -1,0 +1,344 @@
+---
+import BarChart from "./BarChart.astro";
+import LineChart from "./LineChart.astro";
+import { formatSql } from "../lib/sql";
+import { fmtDate, fmtInt, type Demo } from "../lib/remote";
+
+interface Props {
+  demos: Demo[];
+}
+
+// The questions shown, in order. Any that are missing from demos.json are skipped.
+const PICK = [
+  "How many 311 requests were filed each month since May 2024?",
+  "What are the 10 most common request types?",
+  "Which council districts have the most pothole requests?",
+  "Which day of the week gets the most requests?",
+];
+const { demos } = Astro.props;
+const picked = PICK.map((q) => demos.find((d) => d.question === q)).filter(
+  (d): d is Demo => !!d && (d.chart.type === "bar" || d.chart.type === "line") && d.rows.length > 0,
+);
+const asOf = picked[0] ? fmtDate(picked[0].as_of) : "";
+---
+
+{
+  picked.length > 0 && (
+    <section class="demo" data-demo aria-labelledby="demo-title">
+      <div class="demo-head">
+        <h4 id="demo-title">Try it</h4>
+        <p>Real answers saved from runs on {asOf}. The live app is still being built.</p>
+      </div>
+      <div class="qs" role="group" aria-label="Demo questions">
+        {picked.map((d, i) => (
+          <button type="button" class="q" aria-pressed={i === 0 ? "true" : "false"} data-q={i}>
+            {d.question}
+          </button>
+        ))}
+      </div>
+      {picked.map((d, i) => (
+        <div class="answer" data-a={i} hidden={i !== 0}>
+          <div class="chart-col">
+            {d.chart.type === "line" ? (
+              <LineChart title={d.chart.title} rows={d.rows} />
+            ) : (
+              <BarChart title={d.chart.title} rows={d.rows} />
+            )}
+            <p class="expl">{d.explanation}</p>
+          </div>
+          <div class="sql-col">
+            <div class="sql-head">
+              <span>Generated SQL</span>
+              <span class="timing">
+                Claude Haiku {fmtInt(d.timing_ms.llm)} ms · DuckDB {fmtInt(d.timing_ms.query)} ms
+              </span>
+            </div>
+            <pre><code>{formatSql(d.sql)}</code></pre>
+            <details>
+              <summary>Show the {d.rows.length} rows</summary>
+              <div class="tbl-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      {d.columns.map((c, ci) => (
+                        <th scope="col" class:list={{ num: ci > 0 }}>
+                          {c}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {d.rows.map((r) => (
+                      <tr>
+                        {r.map((v, ci) => (
+                          <td class:list={{ num: ci > 0 }}>{typeof v === "number" ? fmtInt(v) : v}</td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </div>
+      ))}
+    </section>
+  )
+}
+
+<style>
+  .demo {
+    margin-top: 24px;
+    padding: clamp(16px, 2.4vw, 28px);
+    border-radius: 12px;
+    border: 1px solid var(--line-2);
+    background: #0c1327;
+  }
+  .demo-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 6px 16px;
+  }
+  h4 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+  }
+  .demo-head p {
+    margin: 0;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .qs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .q {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: transparent;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+    color: var(--text-2);
+  }
+  .q:hover {
+    border-color: #565e74;
+    color: var(--text);
+  }
+  .q[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-wash);
+    color: var(--text);
+  }
+  .answer {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 24px;
+  }
+  .answer[hidden] {
+    display: none;
+  }
+  .expl {
+    margin: 14px 0 0;
+    font-size: 13px;
+    color: var(--text-3);
+  }
+  .sql-head {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 12px;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .timing {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  pre {
+    margin: 10px 0 0;
+    padding: 14px 16px;
+    border-radius: 8px;
+    background: var(--inset);
+    border: 1px solid var(--line);
+    overflow-x: auto;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    color: #d4d9e3;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  details {
+    margin-top: 12px;
+  }
+  summary {
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--accent);
+    width: fit-content;
+  }
+  .tbl-wrap {
+    max-height: 280px;
+    overflow: auto;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+  }
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+  th,
+  td {
+    padding: 8px 12px;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--surface);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+  td {
+    color: var(--text-2);
+  }
+  .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  @media (max-width: 900px) {
+    .answer {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>
+
+<script>
+  type Point = { label: string; value: number; display: string };
+
+  function placeTip(fig: HTMLElement, tip: HTMLElement, x: number, y: number) {
+    const fw = fig.clientWidth;
+    tip.hidden = false;
+    const tw = tip.offsetWidth;
+    const left = Math.min(Math.max(0, x - tw / 2), fw - tw);
+    tip.style.left = `${left}px`;
+    tip.style.top = `${Math.max(0, y - tip.offsetHeight - 10)}px`;
+  }
+
+  function setTip(tip: HTMLElement, title: string, body: string) {
+    const b = document.createElement("b");
+    b.textContent = title;
+    const s = document.createElement("div");
+    s.textContent = body;
+    s.style.color = "#c3c8d5";
+    tip.replaceChildren(b, s);
+  }
+
+  // Bar charts: hover or focus a row.
+  document.querySelectorAll<HTMLElement>('[data-chart="bar"]').forEach((fig) => {
+    const tip = fig.querySelector<HTMLElement>("[data-tip]")!;
+    const show = (li: HTMLElement) => {
+      setTip(tip, li.dataset.tipTitle!, li.dataset.tipBody!);
+      const f = fig.getBoundingClientRect();
+      const bar = li.querySelector<HTMLElement>(".bar")!.getBoundingClientRect();
+      placeTip(fig, tip, bar.right - f.left, bar.top - f.top);
+    };
+    fig.querySelectorAll<HTMLElement>("li").forEach((li) => {
+      li.addEventListener("pointerenter", () => show(li));
+      li.addEventListener("focus", () => show(li));
+      li.addEventListener("pointerleave", () => (tip.hidden = true));
+      li.addEventListener("blur", () => (tip.hidden = true));
+    });
+  });
+
+  // Line charts: crosshair follows the pointer; arrow keys step through months.
+  document.querySelectorAll<HTMLElement>('[data-chart="line"]').forEach((fig) => {
+    const pts: Point[] = JSON.parse(fig.dataset.points || "[]");
+    const plot = fig.querySelector<HTMLElement>("[data-plot]")!;
+    const area = fig.querySelector<HTMLElement>("[data-area]")!;
+    const xhair = fig.querySelector<HTMLElement>("[data-xhair]")!;
+    const dot = fig.querySelector<HTMLElement>("[data-hover-dot]")!;
+    const tip = fig.querySelector<HTMLElement>("[data-tip]")!;
+    const live = fig.querySelector<HTMLElement>("[data-live]")!;
+    const yTop = Number(fig.dataset.top) || Math.max(...pts.map((p) => p.value));
+    let idx = pts.length - 1;
+
+    const show = (i: number, announce = false) => {
+      idx = Math.min(pts.length - 1, Math.max(0, i));
+      const p = pts[idx];
+      const xPct = pts.length === 1 ? 0 : (idx / (pts.length - 1)) * 100;
+      const yPct = (p.value / yTop) * 100;
+      xhair.hidden = false;
+      dot.hidden = false;
+      xhair.style.left = `${xPct}%`;
+      dot.style.left = `${xPct}%`;
+      dot.style.bottom = `${yPct}%`;
+      setTip(tip, p.label, p.display);
+      const f = fig.getBoundingClientRect();
+      const a = area.getBoundingClientRect();
+      placeTip(fig, tip, a.left - f.left + (xPct / 100) * a.width, a.top - f.top + (1 - yPct / 100) * a.height);
+      if (announce) live.textContent = `${p.label}: ${p.display}`;
+    };
+    const hide = () => {
+      xhair.hidden = true;
+      dot.hidden = true;
+      tip.hidden = true;
+    };
+
+    area.addEventListener("pointermove", (e) => {
+      const a = area.getBoundingClientRect();
+      const t = (e.clientX - a.left) / a.width;
+      show(Math.round(t * (pts.length - 1)));
+    });
+    area.addEventListener("pointerleave", hide);
+    plot.addEventListener("focus", () => show(idx, true));
+    plot.addEventListener("blur", hide);
+    plot.addEventListener("keydown", (e) => {
+      const keys: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1 };
+      if (e.key in keys) {
+        e.preventDefault();
+        show(idx + keys[e.key], true);
+      } else if (e.key === "Home") {
+        e.preventDefault();
+        show(0, true);
+      } else if (e.key === "End") {
+        e.preventDefault();
+        show(pts.length - 1, true);
+      }
+    });
+  });
+
+  // Question buttons switch the saved answer.
+  document.querySelectorAll<HTMLElement>("[data-demo]").forEach((demo) => {
+    const buttons = [...demo.querySelectorAll<HTMLButtonElement>("[data-q]")];
+    buttons.forEach((b) =>
+      b.addEventListener("click", () => {
+        buttons.forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        demo.querySelectorAll<HTMLElement>("[data-a]").forEach((a) => (a.hidden = a.dataset.a !== b.dataset.q));
+      }),
+    );
+  });
+</script>

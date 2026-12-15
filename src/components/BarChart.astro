@@ -1,0 +1,119 @@
+---
+interface Props {
+  title: string;
+  rows: (string | number)[][];
+  unit?: string;
+}
+const { title, rows, unit = "requests" } = Astro.props;
+const values = rows.map((r) => Number(r[1]));
+const max = Math.max(...values);
+const total = values.reduce((a, b) => a + b, 0);
+const fmt = (n: number) => n.toLocaleString("en-US");
+---
+
+<figure class="bars" data-chart="bar">
+  <figcaption>{title}</figcaption>
+  <ol aria-label={title}>
+    {
+      rows.map(([label, value]) => {
+        const v = Number(value);
+        const share = ((v / total) * 100).toFixed(1);
+        return (
+          <li
+            tabindex="0"
+            data-tip-title={String(label)}
+            data-tip-body={`${fmt(v)} ${unit} · ${share}% of these ${rows.length}`}
+            aria-label={`${label}: ${fmt(v)} ${unit}, ${share}% of these ${rows.length}`}
+          >
+            <span class="lab">{String(label)}</span>
+            <span class="cell">
+              <span class="bar" style={`width: ${Math.max(0.5, (v / max) * 80).toFixed(2)}%`} />
+              <span class="val">{fmt(v)}</span>
+            </span>
+          </li>
+        );
+      })
+    }
+  </ol>
+  <div class="tip" data-tip hidden></div>
+</figure>
+
+<style>
+  .bars {
+    margin: 0;
+    position: relative;
+  }
+  figcaption {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 14px;
+  }
+  ol {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 42%) 1fr;
+    gap: 12px;
+    align-items: center;
+    padding: 5px 6px;
+    border-radius: 6px;
+    cursor: default;
+  }
+  li:hover,
+  li:focus-visible {
+    background: #151c31;
+  }
+  .lab {
+    font-size: 13px;
+    color: var(--text-2);
+    line-height: 1.3;
+    text-align: right;
+  }
+  .cell {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .bar {
+    height: 16px;
+    background: var(--chart);
+    border-radius: 0 4px 4px 0;
+    flex: 0 0 auto;
+  }
+  .val {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .tip {
+    position: absolute;
+    z-index: 2;
+    pointer-events: none;
+    background: #1a2238;
+    border: 1px solid var(--line-strong);
+    border-radius: 8px;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.35;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    max-width: 260px;
+  }
+  @media (max-width: 560px) {
+    li {
+      grid-template-columns: 1fr;
+      gap: 4px;
+    }
+    .lab {
+      text-align: left;
+    }
+  }
+</style>
