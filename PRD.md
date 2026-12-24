@@ -85,10 +85,11 @@ wrangler.jsonc                  Worker "portfolio": serves ./dist as static asse
 docs/screenshot.png             README screenshot
 public/
   favicon.svg                   two linked boxes, one filled with the accent blue
+  og.png                        1200×630 link-preview image (og:image), see section 12
   resume.pdf                    master resume from Drive (Dec 12) — contains phone number (see section 14)
 src/
   pages/index.astro             page assembly + all build-time fetches
-  layouts/Base.astro            <head>, fonts, global CSS, CommandMenu
+  layouts/Base.astro            <head> (incl. link-preview tags), fonts, global CSS, CommandMenu
   styles/global.css             tokens, buttons, chips, .visually-hidden, "only my parts" rule
   data/
     site.ts                     person (name, links, email, optional workAuth and outsideWork), gmailCompose, mailto
@@ -354,7 +355,8 @@ All of this runs once per build, in parallel (`Promise.all`).
 - Live regions: trace log, line-chart announcements, copy status.
 - **No JavaScript:** the page still reads. A `<noscript>` style shows all step details and hides the trace button and "Click any step" hint. It uses `!important` because scoped Astro styles have higher specificity.
 - No horizontal scroll at 390px. Wide content (SQL, repo table) scrolls inside its own box.
-- **Performance:** static HTML, no framework runtime, no third-party scripts (analytics is the planned exception). The whole `dist/` is about 450 KB including fonts and the resume.
+- **Link preview:** `Base.astro` sets `og:type` website, `og:url` `https://piyushrshaw.com`, `og:title` "Piyush Ranjan Shaw · AI and software engineer", `og:description` "Backends, data pipelines and guardrails for AI features.", `og:image` `https://piyushrshaw.com/og.png` with `og:image:width` 1200 and `og:image:height` 630, and `twitter:card` summary_large_image. URLs are absolute because crawlers don't resolve relative ones. `public/og.png` (1200×630) shows the name, the headline "I build everything around the model.", a Data → Model → Guard → API strip with the model box dashed, `piyushrshaw.com` and "Open to Summer 2027 internships · AI and SWE". It's a flat PNG with no source file in the repo, so if availability or the headline changes, replace the image too. LinkedIn caches previews; after replacing the image, refresh it with LinkedIn's Post Inspector.
+- **Performance:** static HTML, no framework runtime, no third-party scripts (analytics is the planned exception). The whole `dist/` is about 530 KB including fonts, the resume and `og.png` (66 KB).
 
 ---
 
@@ -381,11 +383,10 @@ All of this runs once per build, in parallel (`Promise.all`).
 | 3 | **SAVEL credit mismatch on the resume** | The resume says Piyush integrated Gemini and triggered the ElevenLabs calls; the repo README credits Harsh with both. Reword the resume or update the README. |
 | 4 | **Years of experience** | The resume summary says "2+ years", but its Accenture dates cover about 1 year 8 months. The site avoids a year count. |
 | 5 | **Masters Assistant vs resume** | Code uses Tavily web search (not on the resume); SQLite isn't wired in yet. The site follows the code. |
-| 6 | **Open Graph image** | `site` is set (`https://piyushrshaw.com`). Still to do: add an OG image so LinkedIn previews look good. |
-| 7 | **Analytics** | Plan: Cloudflare Web Analytics (one click) + Umami Cloud free plan for click events (needs a website ID). Track Resume, Email, Copy, GitHub, LinkedIn, live demo, replay buttons, demo questions and ⌘K. Use `?utm_source=` tags on shared links (LinkedIn, resume, individual applications). |
-| 8 | **Masters saved runs** | Add real saved runs so its trace can replay actual answers. |
-| 9 | **Live Ask-the-City demo** | When the app is deployed, "Try it" can link to or call the live API. Keep the saved answers as the fallback. |
-| 10 | **workAuth and outsideWork are optional; null hides them** | Both live on `person` in `src/data/site.ts`. `workAuth` shows only in the Now panel row and the Contact line; it's set to "F-1 · CPT-eligible for Summer 2027", and Piyush is confirming that wording with UB's international student office before deploying. Never add wording like "no sponsorship required" unless Piyush gives that exact text. `outsideWork` is `null` (no sentence chosen yet). Setting it shows the Background row and nothing else. |
+| 6 | **Analytics** | Plan: Cloudflare Web Analytics (one click) + Umami Cloud free plan for click events (needs a website ID). Track Resume, Email, Copy, GitHub, LinkedIn, live demo, replay buttons, demo questions and ⌘K. Use `?utm_source=` tags on shared links (LinkedIn, resume, individual applications). |
+| 7 | **Masters saved runs** | Add real saved runs so its trace can replay actual answers. |
+| 8 | **Live Ask-the-City demo** | When the app is deployed, "Try it" can link to or call the live API. Keep the saved answers as the fallback. |
+| 9 | **workAuth and outsideWork are optional; null hides them** | Both live on `person` in `src/data/site.ts`. `workAuth` shows only in the Now panel row and the Contact line; it's set to "F-1 · CPT-eligible for Summer 2027", and Piyush is confirming that wording with UB's international student office before deploying. Never add wording like "no sponsorship required" unless Piyush gives that exact text. `outsideWork` is `null` (no sentence chosen yet). Setting it shows the Background row and nothing else. |
 
 ---
 
@@ -414,6 +415,9 @@ Test at 1710px (wide laptop: the page should fill the width), 1360px (desktop), 
 
 **JavaScript off**
 - Step details are visible; the trace button is hidden.
+
+**Link preview**
+- The built `index.html` has every tag in section 12 (Link preview) with those exact values, and `dist/og.png` is a 1200×630 PNG. After a deploy, `https://piyushrshaw.com/og.png` returns 200 with `image/png`.
 
 ---
 
@@ -456,7 +460,8 @@ The scheduled rebuild runs Sunday and Wednesday at 11:17 UTC and refreshes commi
 - **Change demo questions:** the `PICK` list in `AskDemo.astro`. Strings must match `demos.json` questions exactly.
 - **Change the accent colour:** set `--accent` and `--accent-hover` in `global.css`, then the hex in `public/favicon.svg` and the README badge. Re-validate `--chart` with the dataviz checks if the hue changes. Check contrast against `--bg` and `--surface` (at least 4.5:1) and with `--bg` text on the primary button. Keep it visibly different from the blue-grey `ext` and `team` borders.
 - **Replace the resume:** overwrite `public/resume.pdf`.
+- **Replace the link-preview image:** overwrite `public/og.png` with a 1200×630 PNG (keep the name, or update `og:image` in `Base.astro`). Then run the live URL through LinkedIn's Post Inspector so LinkedIn drops its cached preview.
 - **Refresh fallback data:** copy `snapshot.json` and `demos.json` from the ask-the-city repo into `src/data/fallback/`.
 - **Change the rebuild schedule:** the cron in `.github/workflows/rebuild.yml` (UTC; keep it off the hour).
-- **Change the domain:** update `site` in `astro.config.mjs` and the custom domains on the Worker (section 16).
+- **Change the domain:** update `site` in `astro.config.mjs`, `og:url` and `og:image` in `Base.astro`, the domain printed on `public/og.png`, and the custom domains on the Worker (section 16).
 - **Add analytics events (planned, Umami):** one `<script defer src="https://cloud.umami.is/script.js" data-website-id="…">` in `Base.astro`, then `data-umami-event="<name>"` on the buttons and links to track. Confirm the attribute names against Umami's current docs first.

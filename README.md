@@ -87,6 +87,5 @@ Every push to `main` builds and deploys. `.node-version` pins Node 22.23.4 for t
 
 ## 🗺️ Roadmap
 
-- Open Graph image
 - Point "Try it" at the live Ask-the-City API once it's deployed
 - Add saved runs for Masters Assistant so its trace can replay real answers
