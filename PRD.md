@@ -1,9 +1,9 @@
 # PRD: Piyush Ranjan Shaw · Portfolio Site
 
 **Owner:** Piyush Ranjan Shaw
-**Status:** Built and tested locally (Dec 13, 2026). Not deployed yet.
+**Status:** Live (checked Dec 23, 2026). Last full test run Dec 14, 2026.
 **Repo layout:** Astro 7 static site, one page (`src/pages/index.astro`)
-**Live target:** Cloudflare Pages, `https://<project-name>.pages.dev` (custom domain later)
+**Live at:** `https://piyushrshaw.com` and `https://www.piyushrshaw.com`; backup `https://portfolio.piyush-shaw.workers.dev`. Cloudflare Workers, static assets only (section 16).
 
 ---
 
@@ -58,7 +58,7 @@ Headline: **"I build everything around the model."** Positioning: backends, data
 | Styling | Plain CSS: `src/styles/global.css` tokens plus Astro scoped `<style>` per component |
 | Client JS | Inline `<script>` blocks in components, bundled by Astro. No dependencies. |
 | Dev deps | `@astrojs/check`, `typescript` |
-| Hosting | Cloudflare Pages (planned) |
+| Hosting | Cloudflare Workers, static assets only (no adapter), built by Workers Builds from `main` |
 | Scheduled rebuild | GitHub Actions, `.github/workflows/rebuild.yml` |
 
 ```bash
@@ -69,7 +69,7 @@ npm run build     # static site in dist/ (builds in under a second)
 npm run preview   # serve dist/
 ```
 
-`astro.config.mjs` is currently empty (`defineConfig({})`). `site` is not set yet (see section 14).
+`astro.config.mjs` sets only `site: "https://piyushrshaw.com"`. There's no adapter: the build is plain files in `dist/`, and the Worker serves them as static assets.
 
 ---
 
@@ -78,9 +78,10 @@ npm run preview   # serve dist/
 ```
 PRD.md                          this file
 README.md                       public README (written in Piyush's voice)
-.node-version                   22.23.4 (read by Cloudflare's build image)
-.github/workflows/rebuild.yml   POSTs the Cloudflare deploy hook Sun + Wed 11:17 UTC; manual run allowed
-astro.config.mjs                empty config
+.node-version                   22.23.4 (read by Workers Builds; its default is Node 24)
+.github/workflows/rebuild.yml   POSTs the Workers Builds deploy hook Sun + Wed 11:17 UTC; manual run allowed
+astro.config.mjs                sets `site` only; no adapter
+wrangler.jsonc                  Worker "portfolio": serves ./dist as static assets; workers_dev on (backup URL)
 docs/screenshot.png             README screenshot
 public/
   favicon.svg                   two linked boxes, one filled with the accent blue
@@ -371,21 +372,20 @@ All of this runs once per build, in parallel (`Promise.all`).
 
 ---
 
-## 14. Open decisions before deploying
+## 14. Open decisions
 
 | # | Item | Notes |
 |---|---|---|
-| 1 | **Phone number in `public/resume.pdf`** | The file will be public. Replace it with a version without the phone number if wanted. |
+| 1 | **Phone number in `public/resume.pdf`** | The file is public on the live site. Replace it with a version without the phone number if wanted. |
 | 2 | **Resume numbers are stale** | The resume says Ask-the-City covers 208,788 requests; the site shows the live count (215,992 at last build). Update the resume. |
 | 3 | **SAVEL credit mismatch on the resume** | The resume says Piyush integrated Gemini and triggered the ElevenLabs calls; the repo README credits Harsh with both. Reword the resume or update the README. |
 | 4 | **Years of experience** | The resume summary says "2+ years", but its Accenture dates cover about 1 year 8 months. The site avoids a year count. |
 | 5 | **Masters Assistant vs resume** | Code uses Tavily web search (not on the resume); SQLite isn't wired in yet. The site follows the code. |
-| 6 | **`site` URL and Open Graph image** | Set `site` in `astro.config.mjs` once the link is known; add an OG image so LinkedIn previews look good. |
+| 6 | **Open Graph image** | `site` is set (`https://piyushrshaw.com`). Still to do: add an OG image so LinkedIn previews look good. |
 | 7 | **Analytics** | Plan: Cloudflare Web Analytics (one click) + Umami Cloud free plan for click events (needs a website ID). Track Resume, Email, Copy, GitHub, LinkedIn, live demo, replay buttons, demo questions and ⌘K. Use `?utm_source=` tags on shared links (LinkedIn, resume, individual applications). |
-| 8 | **Custom domain** | Optional, yearly fee. |
-| 9 | **Masters saved runs** | Add real saved runs so its trace can replay actual answers. |
-| 10 | **Live Ask-the-City demo** | When the app is deployed, "Try it" can link to or call the live API. Keep the saved answers as the fallback. |
-| 11 | **workAuth and outsideWork are optional; null hides them** | Both live on `person` in `src/data/site.ts`. `workAuth` shows only in the Now panel row and the Contact line; it's set to "F-1 · CPT-eligible for Summer 2027", and Piyush is confirming that wording with UB's international student office before deploying. Never add wording like "no sponsorship required" unless Piyush gives that exact text. `outsideWork` is `null` (no sentence chosen yet). Setting it shows the Background row and nothing else. |
+| 8 | **Masters saved runs** | Add real saved runs so its trace can replay actual answers. |
+| 9 | **Live Ask-the-City demo** | When the app is deployed, "Try it" can link to or call the live API. Keep the saved answers as the fallback. |
+| 10 | **workAuth and outsideWork are optional; null hides them** | Both live on `person` in `src/data/site.ts`. `workAuth` shows only in the Now panel row and the Contact line; it's set to "F-1 · CPT-eligible for Summer 2027", and Piyush is confirming that wording with UB's international student office before deploying. Never add wording like "no sponsorship required" unless Piyush gives that exact text. `outsideWork` is `null` (no sentence chosen yet). Setting it shows the Background row and nothing else. |
 
 ---
 
@@ -417,18 +417,29 @@ Test at 1710px (wide laptop: the page should fill the width), 1360px (desktop), 
 
 ---
 
-## 16. Deployment (Cloudflare Pages)
+## 16. Deployment (Cloudflare Workers, static assets only)
+
+The site is a Cloudflare Worker that only serves static assets. There is no Worker script and no Astro adapter: `npm run build` writes plain files to `dist/`, and `wrangler.jsonc` points the Worker at that folder. Don't add `@astrojs/cloudflare`; it isn't needed for a static site.
+
+| What | Setting |
+|---|---|
+| Worker | `portfolio`. `wrangler.jsonc`: `name: "portfolio"`, `assets.directory: "./dist"`, `workers_dev: true` |
+| Builds | Workers Builds, connected to `shaw-piyush/Portfolio_v1`, branch `main`. Build command `npm run build`; deploy command `npx wrangler deploy` (reads `wrangler.jsonc`). Every push to `main` builds and deploys. |
+| Domains | Custom domains `piyushrshaw.com` and `www.piyushrshaw.com`, set on the Worker in the dashboard (not in `wrangler.jsonc`). `site` in `astro.config.mjs` is the apex domain. |
+| Backup URL | `https://portfolio.piyush-shaw.workers.dev`, kept on by `workers_dev: true` |
+| Deploy hook | Worker → Settings → Builds → Deploy Hooks. Its URL is the GitHub Actions secret **`CLOUDFLARE_DEPLOY_HOOK`**. |
+| Node | `.node-version` pins 22.23.4 (Workers Builds defaults to Node 24). If a build log shows another version, add a `NODE_VERSION` build variable under the Worker's Settings → Builds. |
+
+To set it up again from scratch:
 
 1. Push the repo to GitHub (public or private; a public repo's scheduled workflow pauses after 60 days without activity, and GitHub emails before it does).
-2. Cloudflare dashboard → Workers & Pages → Create → **Pages** → Import an existing Git repository → pick the repo.
-3. The project name becomes the link: `https://<name>.pages.dev`.
-4. Build settings: framework preset **Astro**, build command `npm run build`, output directory `dist`.
-5. Node: the Pages build image defaults to an older Node 22; `.node-version` pins 22.23.4. If the build log shows otherwise, add env var `NODE_VERSION=22.23.4`.
-6. Deploy hook: project Settings → Builds → Deploy hooks → add `scheduled` on `main` → copy the URL → GitHub repo Settings → Secrets and variables → Actions → secret **`CLOUDFLARE_DEPLOY_HOOK`**.
-7. Test the hook: GitHub → Actions → "Scheduled rebuild" → Run workflow. A new Cloudflare deployment should appear.
-8. Optional: Metrics → enable Web Analytics; Custom domains.
+2. Cloudflare dashboard → Workers & Pages → Create → import `shaw-piyush/Portfolio_v1` as a **Worker** (not Pages). The Worker's name must match `name` in `wrangler.jsonc` (`portfolio`). Set the build command to `npm run build` and leave the deploy command as `npx wrangler deploy`.
+3. Add the custom domains `piyushrshaw.com` and `www.piyushrshaw.com` on the Worker.
+4. Deploy hook: Worker → Settings → Builds → Deploy Hooks → create one for `main` → copy the URL → GitHub repo Settings → Secrets and variables → Actions → secret **`CLOUDFLARE_DEPLOY_HOOK`**.
+5. Test the hook: GitHub → Actions → "Scheduled rebuild" → Run workflow. A new build should appear in the Worker's build history.
+6. Optional: enable Web Analytics.
 
-Every push to `main` redeploys. The scheduled rebuild runs Sunday and Wednesday at 11:17 UTC and refreshes commit dates and Ask-the-City data.
+The scheduled rebuild runs Sunday and Wednesday at 11:17 UTC and refreshes commit dates and Ask-the-City data.
 
 ---
 
@@ -447,4 +458,5 @@ Every push to `main` redeploys. The scheduled rebuild runs Sunday and Wednesday 
 - **Replace the resume:** overwrite `public/resume.pdf`.
 - **Refresh fallback data:** copy `snapshot.json` and `demos.json` from the ask-the-city repo into `src/data/fallback/`.
 - **Change the rebuild schedule:** the cron in `.github/workflows/rebuild.yml` (UTC; keep it off the hour).
+- **Change the domain:** update `site` in `astro.config.mjs` and the custom domains on the Worker (section 16).
 - **Add analytics events (planned, Umami):** one `<script defer src="https://cloud.umami.is/script.js" data-website-id="…">` in `Base.astro`, then `data-umami-event="<name>"` on the buttons and links to track. Confirm the attribute names against Umami's current docs first.

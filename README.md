@@ -2,7 +2,7 @@
 
 ![Astro](https://img.shields.io/badge/astro-7-FF5D01) ![TypeScript](https://img.shields.io/badge/typescript-strict-3178C6) ![JavaScript shipped](https://img.shields.io/badge/client%20JS-small%20scripts%20only-8EA5FD)
 
-My personal site. Each project is drawn as the system it is, with the parts I built marked in blue, so a reader can see what a project does and what I did on it in a few seconds. The site is static: Astro renders everything at build time, and a few small scripts add the interactions.
+My personal site, live at [piyushrshaw.com](https://piyushrshaw.com). Each project is drawn as the system it is, with the parts I built marked in blue, so a reader can see what a project does and what I did on it in a few seconds. The site is static: Astro renders everything at build time, and a few small scripts add the interactions.
 
 ## 📸 Demo
 
@@ -53,7 +53,7 @@ At build time the site reads:
 
 ## 🛠️ Tech Stack
 
-Astro 7, TypeScript, plain CSS, Instrument Sans and JetBrains Mono (self-hosted through Fontsource), Cloudflare for hosting, GitHub Actions for the scheduled rebuilds.
+Astro 7, TypeScript, plain CSS, Instrument Sans and JetBrains Mono (self-hosted through Fontsource), Cloudflare Workers for hosting (static assets only), GitHub Actions for the scheduled rebuilds.
 
 ## 🚀 Getting Started
 
@@ -68,12 +68,14 @@ npm run preview   # serve dist/ locally
 
 ## ☁️ Deploying
 
-1. Push this repo to GitHub.
-2. In Cloudflare, create a project from the repo. Build command: `npm run build`. Output directory: `dist`. Set `NODE_VERSION` to `22.23.4` or newer if the build image needs it.
-3. Create a deploy hook in the Cloudflare project settings.
+The site runs on Cloudflare Workers as static assets only. There's no Worker code and no Astro adapter: `npm run build` writes plain files to `dist/`, and `wrangler.jsonc` (name `portfolio`, assets `./dist`) tells the Worker to serve that folder.
+
+1. In Cloudflare, create a Worker from this repo (`shaw-piyush/Portfolio_v1`, branch `main`) with Workers Builds. Build command: `npm run build`. Deploy command: `npx wrangler deploy`. The Worker's name has to match `name` in `wrangler.jsonc`.
+2. Add `piyushrshaw.com` and `www.piyushrshaw.com` as custom domains on the Worker. `portfolio.piyush-shaw.workers.dev` stays on as a backup (`workers_dev: true` in `wrangler.jsonc`).
+3. Create a deploy hook under the Worker's Settings → Builds → Deploy Hooks.
 4. Add its URL to the GitHub repo as a secret named `CLOUDFLARE_DEPLOY_HOOK`.
 
-The workflow in `.github/workflows/rebuild.yml` calls the hook every Sunday and Wednesday at 11:17 UTC. It can also be run by hand from the Actions tab. In a public repo, GitHub turns scheduled workflows off after 60 days with no activity; it sends an email first, and one click turns them back on.
+Every push to `main` builds and deploys. `.node-version` pins Node 22.23.4 for the build. The workflow in `.github/workflows/rebuild.yml` calls the hook every Sunday and Wednesday at 11:17 UTC. It can also be run by hand from the Actions tab. In a public repo, GitHub turns scheduled workflows off after 60 days with no activity; it sends an email first, and one click turns them back on.
 
 ## ✏️ Editing Content
 
@@ -85,6 +87,6 @@ The workflow in `.github/workflows/rebuild.yml` calls the hook every Sunday and 
 
 ## 🗺️ Roadmap
 
-- Open Graph image and a custom domain
+- Open Graph image
 - Point "Try it" at the live Ask-the-City API once it's deployed
 - Add saved runs for Masters Assistant so its trace can replay real answers
