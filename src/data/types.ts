@@ -36,7 +36,7 @@ export interface TraceLine {
   text: string;
 }
 
-export interface Project {
+interface ProjectBase {
   slug: string;
   index: string;
   name: string;
@@ -54,7 +54,7 @@ export interface Project {
    * `source` says where the number comes from. It's for maintainers and is not rendered.
    */
   results?: { value: string; label: string; source: string }[];
-  myPart: string;
+  /** Shown as chips in the card header, under the links. */
   stack: string[];
   trace: {
     button: string;
@@ -62,6 +62,12 @@ export interface Project {
     lines: TraceLine[];
   };
 }
+
+/**
+ * Only team projects show a "My part" line under the diagram. On a solo project every blue
+ * step is mine, so the line would repeat the diagram; solo projects can't set `myPart`.
+ */
+export type Project = ProjectBase & ({ team: true; myPart: string } | { team: false });
 
 export const isBranch = (item: FlowItem): item is Branch => "branch" in item;
 

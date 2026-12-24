@@ -25,6 +25,7 @@ export function askTheCity(snapshot: Snapshot, demos: Demo[]): Project {
     tagline: "Ask Buffalo's 311 data a question in plain English. Get a chart and the SQL behind it.",
     meta: "Solo · Since Oct 2026",
     status: "progress",
+    team: false,
     links: [{ label: "GitHub", href: "https://github.com/shaw-piyush/ask-the-city" }],
     results: [
       {
@@ -121,8 +122,9 @@ export function askTheCity(snapshot: Snapshot, demos: Demo[]): Project {
             info: {
               text: [
                 "The model has to return output that validates as SQL plus a chart spec, or an explicit “cannot answer”. Output that doesn't validate never reaches the database.",
+                "The output-and-repair loop is tested against a scripted fake LLM before a real model is involved.",
               ],
-              links: [code("backend/app/llm.py"), code("backend/app/charts.py")],
+              links: [code("backend/app/llm.py"), code("backend/app/charts.py"), code("backend/tests/test_llm.py")],
             },
           },
           {
@@ -172,8 +174,6 @@ export function askTheCity(snapshot: Snapshot, demos: Demo[]): Project {
       { label: "On error", text: "the error goes back to the model for one repair attempt" },
       { label: "Limits", text: "per-IP rate limits and a daily model spend cap" },
     ],
-    myPart:
-      "all of it. The cleaning rules have tests, and the output-and-repair loop is tested against a scripted fake LLM before a real model is involved.",
     stack: ["Python", "FastAPI", "DuckDB", "sqlglot", "Pydantic"],
     trace: {
       button: "Replay a real run",

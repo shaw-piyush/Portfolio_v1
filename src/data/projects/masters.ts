@@ -12,6 +12,7 @@ export const masters: Project = {
   tagline: "An agentic RAG assistant for comparing grad programs. An early version recommended UB, where I'm studying now.",
   meta: "Solo · Since Jun 2025",
   status: "progress",
+  team: false,
   links: [{ label: "GitHub", href: "https://github.com/shaw-piyush/Masters-Agentic-RAG" }],
   lanes: [
     {
@@ -89,7 +90,6 @@ export const masters: Project = {
       ],
     },
   ],
-  myPart: "all of it. It started as a tool for my own grad-school research.",
   stack: ["Python", "LangChain", "Gemini", "ChromaDB", "Tavily"],
   trace: {
     button: "Walk through a question",

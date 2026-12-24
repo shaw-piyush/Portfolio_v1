@@ -16,8 +16,9 @@ export const savel: Project = {
   index: "01",
   name: "SAVEL",
   tagline: "Blizzard welfare checks by AI voice call, instead of door to door.",
-  meta: "UB Hacking 2026 · Team of 3 · Nov 2026",
+  meta: "UB Hacking 2026 · Team of 4 · Nov 2026",
   status: "live",
+  team: true,
   links: [
     { label: "Live demo", href: "https://savelubhacking.us" },
     { label: "GitHub", href: "https://github.com/shaw-piyush/Savel" },
@@ -134,7 +135,7 @@ SELECT create_hypertable('readings', by_range('time'));`,
     },
   },
   myPart:
-    "backend, data and infra in a team of three. I built the FastAPI backend, the 40-home simulator, the TimescaleDB data model, the prediction API and the deployment on Vultr.",
+    "backend, data and infra in a team of four. I built the FastAPI backend, the 40-home simulator, the TimescaleDB data model, the prediction API and the deployment on Vultr. I also worked on the Gemini step.",
   stack: ["FastAPI", "TimescaleDB", "Gemini", "ElevenLabs", "Docker", "Vultr"],
   trace: {
     button: "Replay a real run",

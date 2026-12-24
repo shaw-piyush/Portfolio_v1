@@ -59,6 +59,9 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
           ))
         }
       </div>
+      <ul class="stack" role="list" aria-label="Tech stack">
+        {p.stack.map((s) => <li class="chip">{s}</li>)}
+      </ul>
     </div>
   </div>
 
@@ -156,10 +159,13 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
 
   <slot />
 
-  <div class="foot">
-    <p><b>My part:</b> {p.myPart}</p>
-    <div class="chips">{p.stack.map((s) => <span class="chip">{s}</span>)}</div>
-  </div>
+  {
+    p.team && (
+      <p class="foot">
+        <b>My part:</b> {p.myPart}
+      </p>
+    )
+  }
 </article>
 
 <noscript><style is:inline>.detail[hidden]{display:block!important}[data-trace-btn],.diagram-top .hint{display:none!important}</style></noscript>
@@ -172,14 +178,14 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
     padding: clamp(20px, 3vw, 40px);
     scroll-margin-top: 24px;
   }
+  /* Two columns on desktop; one column at 900px and below (see the media query). */
   .head {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 20px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 20px 40px;
   }
   .title {
-    flex: 1 1 520px;
     min-width: 0;
   }
   .title-row {
@@ -252,6 +258,17 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
     gap: 10px;
     align-items: center;
     justify-content: flex-end;
+  }
+  /* Same chips as before, now under the links. The cap makes them wrap instead of widening the column. */
+  .stack {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    max-width: 400px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
   }
   .status {
     display: flex;
@@ -524,18 +541,9 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
     }
   }
 
+  /* Team projects only (Project.team). */
   .foot {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 20px;
-    margin-top: 24px;
-  }
-  .foot p {
-    margin: 0;
-    flex: 1 1 520px;
-    min-width: 0;
+    margin: 24px 0 0;
     max-width: 680px;
     color: var(--text-2);
   }
@@ -543,15 +551,11 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
     color: var(--text);
     font-weight: 600;
   }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    flex: 0 1 380px;
-    justify-content: flex-end;
-  }
 
   @media (max-width: 900px) {
+    .head {
+      grid-template-columns: minmax(0, 1fr);
+    }
     .flow,
     .flow.has-branch {
       flex-direction: column;
@@ -568,7 +572,7 @@ const targets = (item: (typeof p.lanes)[number]["items"][number]) =>
       align-items: flex-start;
     }
     .meta-row,
-    .chips {
+    .stack {
       justify-content: flex-start;
     }
     .trace-log :global(li) {

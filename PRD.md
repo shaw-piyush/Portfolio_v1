@@ -134,6 +134,8 @@ src/
    - WorkHeader: eyebrow "WORK", h2 "Selected work", line "Each project is drawn as the system it is. Blue marks the parts I built." Legend: Built by me / Outside service or input / Built by teammates. Switch: "Only my parts".
    - Three **ProjectCards**: `#savel` (01), `#ask-the-city` (02, contains **AskDemo**), `#masters-assistant` (03).
    - **Headline results** in each card header, under the tagline, in the left title column: a `<ul>` of up to two stat blocks (flex, wrap, gap 28px, margin-top 18px). Value in Instrument Sans 600, 28px, line-height 1.1, `--text`, tabular numbers; label 14px `--text-2`, max-width 300px. No border accent, background box or icon. Under 560px the blocks stack. No `results` means no element and no gap. SAVEL has one, Ask-the-City two, Masters none (see 8.3).
+   - **Card header, right column**, top to bottom: the `meta` line, the status chip and links (Live demo / GitHub), then the **tech stack**: a `<ul aria-label="Tech stack">` of `li.chip` (the shared `.chip` style, no new colours), gap 8px, max-width 400px so the chips wrap instead of widening the column, right-aligned. The header is a two-column grid (`minmax(0, 1fr) auto`, gap 20px 40px). At 900px and below it's one column, and the meta line, links and stack sit under the title, left-aligned.
+   - **My part** (`p.foot`, under the diagram): only on team projects (`team: true`, so only SAVEL). Solo cards have no footer: Ask-the-City ends with its demo and Masters with its diagram. The stack chips are no longer in the footer.
    - **RepoTable** (`#more`): "More on GitHub" with three rows plus a link to github.com/shaw-piyush.
 4. **Background** (`#background`): three columns — Accenture (two roles), Education (UB MS, Mumbai B.E., AI-900), Toolbox (AI/ML, Backend, Data and infra, Frontend).
    - Optional **Outside work** row, only when `person.outsideWork` is set (currently `null`, so hidden): full width below the columns, top border `--line`, padding-top 20px, margin-top 32px, mono uppercase label "OUTSIDE WORK" in `--muted`, sentence in 15px `--text-2`.
@@ -151,16 +153,18 @@ interface Branch { branch: Step[] }    // parallel steps drawn as a vertical sta
 type FlowItem = Step | Branch
 interface Lane { label?: string; items: FlowItem[] }   // a row of the diagram (Ask-the-City has "Ingest" and "Ask")
 interface TraceLine { step: string; text: string }     // step = a Step.id in the same project
-interface Project {
+interface ProjectBase {
   slug; index; name; tagline; meta; status: "live" | "progress"; links: Link[];
   lanes: Lane[]; band?: Step;            // band = full-width step under the flow (SAVEL infra)
   notes?: { label; text }[];             // small facts strip under the flow (Ask-the-City guard)
   results?: { value; label; source }[];  // headline results in the card header, at most 2
-  myPart: string; stack: string[];
+  stack: string[];                       // chips in the card header, under the links
   trace: { button: string; source: string; lines: TraceLine[] };
 }
+type Project = ProjectBase & ({ team: true; myPart: string } | { team: false });
 ```
 
+- `team` is the explicit team/solo flag. Only `team: true` projects have `myPart`, and TypeScript enforces it: a team project without `myPart`, or a solo project with one, fails `npm run check`. The `meta` line ("Team of 4", "Solo") is display text; keep it in step with `team`.
 - `allSteps(p)` flattens lanes, branches and the band. It's used to render one details panel per step.
 - `results`: at most 2 items (the card renders the first two). `value` and `label` are shown; `source` says where the number comes from (repo path or file). It's for maintainers and is never rendered. Every result needs an entry in section 8.
 - `slug` becomes the card's `id` and the anchor used by the command menu.
@@ -180,14 +184,15 @@ interface Project {
 
 **Rule: every number and claim on the page comes from a real source listed here. Never invent metrics, results or timings.**
 
-### 8.1 SAVEL (`savel.ts`) — team of 3, UB Hacking 2026, live
+### 8.1 SAVEL (`savel.ts`) — team of 4, UB Hacking 2026, live
 
 - Links: Live demo `https://savelubhacking.us`, GitHub `https://github.com/shaw-piyush/Savel` (a fork of the team repo).
 - Steps: `sim` Home simulator (me) → `db` TimescaleDB (me) → `predict` FastAPI prediction (me) → `voice` ElevenLabs agent (**team, Harsh**) → `llm` Gemini (**team, Harsh**) → `ui` React dashboard (**team, Huzaifa**). Band: `infra` Deployment (me): Docker Compose on a Vultr VM behind Caddy.
 - **Ownership source:** the team breakdown in the SAVEL repo README. Harsh: AI + voice (ElevenLabs, Twilio, webhook, Gemini, risk rules). Piyush: backend + data + infra (FastAPI, Tiger Data/TimescaleDB, simulator, prediction API, Vultr, Caddy, domain). Huzaifa: frontend (React, Vite, Leaflet, Recharts).
 - Predict details: Newton's law of cooling, `hours_until(T) = ln((T_now − T_out) / (T − T_out)) / k`, k learned per home, loop every 2 s. Accuracy from `docs/samples/accuracy.json`: learned per-home k MAE 0.33°F at 60 min vs 1.66°F with one global k.
 - Trace ("Replay a real run", source "Home H-13 from the Nov 8 demo run, in simulated time · docs/samples"), from `docs/samples/homes.json`, `series-H-13.json`, `state.json`: power loss at 66.6°F; 46 readings over 3 h 45 min; below 60°F after 50 min and 50°F after 2 h 15 min; k = 0.141/h; forecast 20.7°F six hours out; status critical, risk 95; call status done; outcome none flagged; ranked 3rd of 40.
-- My part text: "backend, data and infra in a team of three. I built the FastAPI backend, the 40-home simulator, the TimescaleDB data model, the prediction API and the deployment on Vultr."
+- **Team size and the Gemini line come from Piyush (Dec 23, 2026), not the repo README.** The README still lists three people and credits Harsh with Gemini. The diagram's ownership stays as the README has it: `llm` Gemini is `team` (Harsh), and its details still say "Built by Harsh." See section 14, item 3.
+- My part text (`team: true`): "backend, data and infra in a team of four. I built the FastAPI backend, the 40-home simulator, the TimescaleDB data model, the prediction API and the deployment on Vultr. I also worked on the Gemini step."
 - **Result (header):** `0.33°F` — "forecast error an hour ahead on the demo run's simulated homes (1.66°F with one shared cooling rate)". Source: Savel repo `docs/samples/accuracy.json`, horizon 60 min, learned per-home k MAE 0.33 (n=72) vs global k 1.66 (n=72). Checked against the file on Dec 14, 2026.
 
 ### 8.2 Ask-the-City (`ask-the-city.ts`) — solo, in progress, since Oct 2026
@@ -196,7 +201,9 @@ interface Project {
 - Ingest lane: `source` Open Data Buffalo API (ext) → `etl` Tested cleaning rules (me, shows `swapped_coords_fixed` and `case_variants_fixed`) → `data` DuckDB (me, shows `row_count` and `source_rows_updated_at`).
 - Ask lane: `q` Question (ext) → `llm` Claude Haiku (ext) → `schema` Pydantic check (me) → `guard` sqlglot guard (me) → `run` DuckDB query (me, read-only, 500-row cap, 5 s timeout) → `out` Chart + SQL (me).
 - Notes strip: Blocks (DDL and DML · file readers · system functions), On error (one repair attempt), Limits (per-IP rate limits and a daily model spend cap).
+- Schema details include "The output-and-repair loop is tested against a scripted fake LLM before a real model is involved." with a link to `backend/tests/test_llm.py` (`FakeLLM` and `RepairContext`; checked Dec 23, 2026). This sentence used to be in My part.
 - Guard details: 12 allowed and 47 rejected test cases in `backend/tests/test_guard.py`, with four example queries shown.
+- Solo (`team: false`): no My part line.
 - Trace uses the demo run "What are the 10 most common request types?" (falls back to the first bar chart, then the first demo). The line "Guard check passed" is inferred: the run produced results, and the pipeline only executes SQL that passes the guard.
 - At last build: 215,992 requests as of Dec 8, 2026; 10,126 swapped coordinates; 6,123 label variants.
 - **Results (header):**
@@ -211,6 +218,7 @@ interface Project {
 - Trace button: "Walk through a question". It's labeled "no saved runs yet" and describes steps without any numbers. Don't add values until real saved runs exist.
 - Tagline mentions an early version recommending UB (Piyush's own story).
 - **No result on purpose.** There are no measured runs yet, so the card has no `results`. Add one only from real saved runs.
+- Solo (`team: false`): no My part line.
 
 ### 8.4 More on GitHub (`repos.ts`)
 
@@ -337,7 +345,7 @@ All of this runs once per build, in parallel (`Promise.all`).
 - **Type:** Instrument Sans (variable) for everything readable; JetBrains Mono for labels, tags, eyebrows, numbers, SQL and code. h1 `clamp(40px, 6vw, 104px)` (grows with the wider layout; about 82px at 1360px, 102px at 1710px); h2 `clamp(30px, 4vw, 44px)`; card title 32px; body 16px; intro 19px; step name 15px, detail 13px, tag 11px mono uppercase.
 - **Layout:** content max-width 1600px; side padding `clamp(20px, 5vw, 72px)`; cards have 16px radius and `clamp(20px, 3vw, 40px)` padding; 24px between cards.
 - **Buttons:** 48px tall (44px for small), 8px radius; primary is the accent with dark (`--bg`) text.
-- **Breakpoints:** 900px (diagrams turn vertical with chevrons rotated 90°; card meta and chips align left; demo goes to one column; trace step names hide). 600px (command menu hides key hints; line chart shows first and last x labels only). 560px (bar labels stack).
+- **Breakpoints:** 900px (diagrams turn vertical with chevrons rotated 90°; card header turns into one column, with the meta line, links and stack chips left-aligned under the title; demo goes to one column; trace step names hide). 600px (command menu hides key hints; line chart shows first and last x labels only). 560px (bar labels stack).
 - **Motion:** only the trace, the Now-panel pulse, the switch and short fades. Everything respects `prefers-reduced-motion`.
 - **Accent history:** until Dec 14, 2026 the site was graphite with a lime accent (`#B8F34A`, hover `#D9FF8F`). Piyush found it too bright; it was softened to `#B6D982`, then replaced the same day by the navy + periwinkle theme, which Piyush kept. Every neutral kept its OKLCH lightness and moved to hue 268, so text contrast didn't change. The accent has 8.1:1 contrast on `--bg`, both as text and with `--bg` text on the primary button. The variables were renamed from `--lime*` to `--accent*`.
 - **Accent tints come from `--accent`:** every translucent accent (borders, washes, glows, the Now-panel pulse) is written as `color-mix(in srgb, var(--accent) N%, transparent)`, never a hard-coded `rgba(...)`. `--accent-fill` (12%) is shared by the "me" steps and the "Built by me" swatch so the legend always matches the diagram; "me" steps go to 18% on hover. Text on the 12% fill keeps at least 6.9:1 contrast. Changing `--accent` recolours the whole page. Only `public/favicon.svg` and the README badge hard-code the hex.
@@ -380,7 +388,7 @@ All of this runs once per build, in parallel (`Promise.all`).
 |---|---|---|
 | 1 | **Phone number in `public/resume.pdf`** | The file is public on the live site. Replace it with a version without the phone number if wanted. |
 | 2 | **Resume numbers are stale** | The resume says Ask-the-City covers 208,788 requests; the site shows the live count (215,992 at last build). Update the resume. |
-| 3 | **SAVEL credit mismatch on the resume** | The resume says Piyush integrated Gemini and triggered the ElevenLabs calls; the repo README credits Harsh with both. Reword the resume or update the README. |
+| 3 | **SAVEL credit mismatch on the resume** | The resume says Piyush integrated Gemini and triggered the ElevenLabs calls; the repo README credits Harsh with both and lists a team of three. Since Dec 23 the site says "team of four" and "I also worked on the Gemini step" (Piyush's call), while the diagram still marks Gemini as Harsh's. Update the README in the `shaw-piyush/Savel` fork so the card's GitHub link agrees with the site, and reword the resume if needed. |
 | 4 | **Years of experience** | The resume summary says "2+ years", but its Accenture dates cover about 1 year 8 months. The site avoids a year count. |
 | 5 | **Masters Assistant vs resume** | Code uses Tavily web search (not on the resume); SQLite isn't wired in yet. The site follows the code. |
 | 6 | **Analytics** | Plan: Cloudflare Web Analytics (one click) + Umami Cloud free plan for click events (needs a website ID). Track Resume, Email, Copy, GitHub, LinkedIn, live demo, replay buttons, demo questions and ⌘K. Use `?utm_source=` tags on shared links (LinkedIn, resume, individual applications). |
@@ -392,7 +400,11 @@ All of this runs once per build, in parallel (`Promise.all`).
 
 ## 15. Acceptance checks (run after changes)
 
-Test at 1710px (wide laptop: the page should fill the width), 1360px (desktop), 820px (tablet) and 390px (phone, touch), plus once with JavaScript off. The Dec 13 run (Playwright) passed 36 of 36 checks; the phone "Jump to" label was confirmed by screenshot. The latest run (Dec 14) drove the system Chrome over the DevTools protocol, with no project dependencies: 66 of 66 checks with the real config, 38 of 38 with `workAuth` and `outsideWork` both null, and 44 of 44 with both set.
+Test at 1710px (wide laptop: the page should fill the width), 1360px (desktop), 820px (tablet) and 390px (phone, touch), plus once with JavaScript off. The Dec 13 run (Playwright) passed 36 of 36 checks; the phone "Jump to" label was confirmed by screenshot. The latest run (Dec 14) drove the system Chrome over the DevTools protocol, with no project dependencies: 66 of 66 checks with the real config, 38 of 38 with `workAuth` and `outsideWork` both null, and 44 of 44 with both set. The Dec 23 card-layout run (same method) passed 85 of 85 at 1360px, 901px and 390px: the header and footer checks below, "Only my parts", both replays, the Schema step's details, ⌘K / Ctrl+K and "masters" + Enter, and no console errors.
+
+**Card header and footer** (at 1360px, 901px and 390px)
+- Each card's tech stack is a `<ul aria-label="Tech stack">` of `li.chip` (SAVEL 6, Ask-the-City 5, Masters 5), below the GitHub link. At 1360px and 901px it's right-aligned with the links. At 390px the header is one column and the stack is left-aligned with the links.
+- No stack chips outside the header. SAVEL shows "My part: …" under the diagram. Ask-the-City and Masters have no `.foot` and no empty element at the end of the card.
 
 **Headline results and optional lines** (at 1360px and 390px)
 - SAVEL shows 1 result and Ask-the-City shows 2, under the tagline in the title column. Masters shows none, and its tagline is the last element in the title column (no extra gap).
@@ -452,7 +464,7 @@ The scheduled rebuild runs Sunday and Wednesday at 11:17 UTC and refreshes commi
 - **Edit hero or contact copy:** `Hero.astro`, `Contact.astro` (follow the voice rules in section 13).
 - **Change a step's text or details:** the project file in `src/data/projects/`. If you rename a step `id`, update its trace lines.
 - **Add a project card:**
-  1. Create `src/data/projects/<slug>.ts` exporting a `Project` (look at `masters.ts` for a simple one).
+  1. Create `src/data/projects/<slug>.ts` exporting a `Project` (look at `masters.ts` for a simple one). Set `team`; a team project also needs `myPart`, and the `meta` line should say the team size.
   2. Import it in `index.astro` and add `<ProjectCard project={...} />` in order; set `index` ("04").
   3. Add a "Go to" item (and a replay item if useful) in `CommandMenu.astro`.
   4. Check every fact against the repo; mark ownership honestly.
